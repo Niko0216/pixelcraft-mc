@@ -20,7 +20,6 @@
     root.appendChild(h('div', { class: 'page-header' },
       h('div', {},
         h('h2', { class: 'page-title' }, '账号'),
-        h('div', { class: 'page-desc' }, '离线档案可进单机与离线服务器；正版账号可进所有服务器；皮肤站账号自带皮肤'),
       ),
     ));
 

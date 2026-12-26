@@ -22,7 +22,6 @@
     root.appendChild(h('div', { class: 'page-header' },
       h('div', {},
         h('h2', { class: 'page-title' }, '皮肤'),
-        h('div', { class: 'page-desc' }, '搜索任意正版玩家的皮肤、查看历史皮肤、导入本地 PNG，并应用到你的账号'),
       ),
       h('div', { class: 'row' },
         h('button', {

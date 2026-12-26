@@ -1,7 +1,7 @@
 {
   "name": "pixelcraft-launcher",
   "productName": "PixelCraft mc",
-  "version": "1.4.8",
+  "version": "1.5.0",
   "description": "Minecraft Java 版启动器：版本管理、Mod 加载器、资源中心、整合包、世界备份与截图、模组更新、多游戏目录与版本隔离、陶瓦/EasyTier 联机",
   "main": "src/main/main.js",
   "author": "PixelCraft",

@@ -111,9 +111,54 @@ function createWindow() {
 }
 
 function send(channel, payload) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send(channel, payload);
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (win.isDestroyed()) continue;
+    // 任务窗口只关心任务相关事件，不转发游戏日志等
+    if (win !== mainWindow && !TASK_WINDOW_CHANNELS.has(channel)) continue;
+    try { win.webContents.send(channel, payload); } catch (e) { /* 窗口正在关闭 */ }
   }
+}
+
+/** 会广播到独立任务窗口的事件通道 */
+const TASK_WINDOW_CHANNELS = new Set([
+  'tasks:changed', 'task:progress', 'task:log', 'task:files',
+]);
+
+let taskWindow = null;
+
+/** 打开（或聚焦）独立的任务窗口 */
+function openTaskWindow() {
+  if (taskWindow && !taskWindow.isDestroyed()) {
+    if (taskWindow.isMinimized()) taskWindow.restore();
+    taskWindow.show();
+    taskWindow.focus();
+    return true;
+  }
+  taskWindow = new BrowserWindow({
+    width: 720,
+    height: 560,
+    minWidth: 460,
+    minHeight: 320,
+    title: '任务中心 · PixelCraft mc',
+    backgroundColor: '#0e0f11',
+    frame: false,
+    show: false,
+    parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  });
+  taskWindow.loadFile(path.join(__dirname, '..', 'renderer', 'tasks.html'));
+  taskWindow.once('ready-to-show', () => taskWindow.show());
+  taskWindow.on('closed', () => { taskWindow = null; });
+  taskWindow.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  return true;
 }
 
 /* ---------------- 下载设置 ---------------- */
@@ -167,6 +212,8 @@ function startTask(taskId, title, opts = {}) {
   let lastStage = null;
   let pending = null;
   let timer = null;
+  let fileDirty = false;
+  let fileTimer = null;
 
   const flush = () => {
     if (timer) { clearTimeout(timer); timer = null; }
@@ -179,10 +226,40 @@ function startTask(taskId, title, opts = {}) {
       done: p.done,
       total: p.total,
       text: p.text,
+      stage: p.stage,
       bytesDone: p.bytesDone,
       bytesTotal: p.bytesTotal,
     });
   };
+
+  /** 文件明细变化频繁，单独节流后推送，不占用主进度通道 */
+  const flushFiles = () => {
+    if (fileTimer) { clearTimeout(fileTimer); fileTimer = null; }
+    if (!fileDirty) return;
+    fileDirty = false;
+    const t2 = tasks.get(taskId);
+    if (!t2) return;
+    send('task:files', {
+      taskId,
+      activeFiles: t2.activeFiles.map((f) => ({ ...f })),
+      recentFiles: t2.recentFiles.slice(-200).map((f) => ({ ...f })),
+    });
+  };
+  const markFilesDirty = () => {
+    fileDirty = true;
+    if (!fileTimer) {
+      fileTimer = setTimeout(flushFiles, 180);
+      if (fileTimer.unref) fileTimer.unref();
+    }
+  };
+
+  // 下载池按 signal 找到这个回调，把文件级事件挂到任务上
+  net.setFileSink(t.signal, (type, name, info) => {
+    if (type === 'start') tasks.fileStart(taskId, { name, size: info.size });
+    else if (type === 'progress') tasks.fileProgress(taskId, name, info.bytes, info.size);
+    else if (type === 'end') tasks.fileEnd(taskId, name, info);
+    markFilesDirty();
+  });
 
   return {
     taskId,
@@ -210,6 +287,8 @@ function startTask(taskId, title, opts = {}) {
     },
     finish: (status, error) => {
       flush();
+      flushFiles();
+      net.setFileSink(t.signal, null);
       tasks.finish(taskId, status, error);
     },
   };
@@ -287,13 +366,27 @@ function setupIpc() {
   });
 
   /* ---- 窗口控制 ---- */
-  ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
-  ipcMain.on('win:maximize', () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMaximized()) mainWindow.unmaximize();
-    else mainWindow.maximize();
+  // 按发出请求的窗口来操作，任务窗口的按钮才不会误关主窗口
+  const senderWindow = (event) => BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  ipcMain.on('win:minimize', (event) => { const w = senderWindow(event); if (w) w.minimize(); });
+  ipcMain.on('win:maximize', (event) => {
+    const w = senderWindow(event);
+    if (!w) return;
+    if (w.isMaximized()) w.unmaximize();
+    else w.maximize();
   });
-  ipcMain.on('win:close', () => mainWindow && mainWindow.close());
+  ipcMain.on('win:close', (event) => { const w = senderWindow(event); if (w) w.close(); });
+
+  /* ---- 任务窗口 ---- */
+  handle('tasks:openWindow', () => openTaskWindow());
+  handle('tasks:files', (id) => {
+    const t = tasks.get(id);
+    if (!t) return { activeFiles: [], recentFiles: [] };
+    return {
+      activeFiles: t.activeFiles.map((f) => ({ ...f })),
+      recentFiles: t.recentFiles.slice(-200).map((f) => ({ ...f })),
+    };
+  });
 
   /* ---- 设置 ---- */
   handle('settings:get', () => config.getSettings());

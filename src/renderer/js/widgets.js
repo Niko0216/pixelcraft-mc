@@ -5,96 +5,19 @@
 
   /* ================= 任务中心 ================= */
 
-  const STATUS_TEXT = { running: '进行中', done: '完成', error: '失败', cancelled: '已取消' };
-  let taskList = [];
-  /** 任务日志（主进程通过 task:log 推送），按任务分组，最多保留 300 行 */
-  const taskLogs = new Map();
-  const expandedLogs = new Set();
-
-  function appendTaskLog(taskId, text) {
-    if (!taskId || !text) return;
-    let lines = taskLogs.get(taskId);
-    if (!lines) {
-      lines = [];
-      taskLogs.set(taskId, lines);
-    }
-    for (const line of String(text).split(/\r?\n/)) {
-      if (line.trim()) lines.push(line);
-    }
-    if (lines.length > 300) lines.splice(0, lines.length - 300);
-  }
-
   function taskPanelEl() { return document.getElementById('task-panel'); }
 
-  function renderTasks() {
-    const listEl = document.getElementById('task-list');
+  function paintTaskButton(list) {
     const badge = document.getElementById('task-badge');
     const btn = document.getElementById('btn-tasks');
-    const btnText = document.getElementById('task-btn-text');
-    if (!listEl) return;
-
-    const running = taskList.filter((t) => t.status === 'running');
+    const running = (list || []).filter((t) => t.status === 'running');
     if (badge) {
       badge.hidden = running.length === 0;
       badge.textContent = String(running.length);
     }
     if (btn) btn.classList.toggle('busy', running.length > 0);
-    if (btnText) btnText.textContent = running.length ? `${running.length} 个任务` : '任务';
     const icon = btn && btn.querySelector('.task-btn-icon');
     if (icon) icon.classList.toggle('spin', running.length > 0);
-
-    clear(listEl);
-    if (!taskList.length) {
-      listEl.appendChild(h('div', { class: 'field-hint', style: { textAlign: 'center', padding: '18px 0' } }, '暂时没有任务'));
-      return;
-    }
-
-    const fmt = window.Core.formatBytes;
-    taskList.forEach((t) => {
-      const useBytes = t.bytesTotal > 0;
-      const pct = useBytes
-        ? Math.min(100, (t.bytesDone / t.bytesTotal) * 100)
-        : (t.total ? Math.min(100, (t.done / t.total) * 100) : (t.status === 'done' ? 100 : 0));
-      const sizeText = useBytes
-        ? `${fmt(t.bytesDone)} / ${fmt(t.bytesTotal)}`
-        : (t.total ? `${t.done} / ${t.total}` : '');
-      const logs = taskLogs.get(t.id) || [];
-      const expanded = expandedLogs.has(t.id);
-      const shown = expanded ? logs.slice(-60) : logs.slice(-2);
-
-      listEl.appendChild(h('div', { class: `task-item ${t.status}` },
-        h('div', { class: 'task-item-top' },
-          h('span', {}, t.title),
-          h('span', { class: 'spacer' }),
-          h('span', { class: 'task-status' }, STATUS_TEXT[t.status] || t.status),
-          t.status === 'running' && t.cancelable
-            ? h('button', {
-              class: 'btn btn-sm btn-danger',
-              onclick: async () => {
-                await window.api.tasks.cancel(t.id);
-                toast('已请求取消', 'info');
-              },
-            }, '取消')
-            : null,
-        ),
-        h('div', { class: 'task-item-text' }, t.error ? `错误：${t.error}` : (t.text || '')),
-        sizeText ? h('div', { class: 'task-item-size' }, sizeText) : null,
-        h('div', { class: 'task-item-bar' }, h('div', { class: 'task-item-fill', style: { width: `${pct}%` } })),
-        logs.length
-          ? h('div', { class: 'task-item-log' },
-            h('div', {
-              class: 'task-log-toggle',
-              onclick: () => {
-                if (expandedLogs.has(t.id)) expandedLogs.delete(t.id);
-                else expandedLogs.add(t.id);
-                renderTasks();
-              },
-            }, expanded ? `收起日志（${logs.length} 行）` : `展开日志（${logs.length} 行）`),
-            shown.length ? h('pre', { class: 'task-log-body' }, shown.join('\n')) : null,
-          )
-          : null,
-      ));
-    });
   }
 
   function toggleTasks(force) {
@@ -110,31 +33,21 @@
     if (closeBtn) closeBtn.addEventListener('click', () => toggleTasks(false));
     const clearBtn = document.getElementById('task-clear');
     if (clearBtn) clearBtn.addEventListener('click', () => window.api.tasks.clear());
+    const popBtn = document.getElementById('task-popout');
+    if (popBtn) {
+      popBtn.addEventListener('click', async () => {
+        try {
+          await window.Core.call(window.api.tasks.openWindow);
+          toggleTasks(false);
+        } catch (e) { toast(e.message, 'error'); }
+      });
+    }
 
-    window.api.on.tasksChanged((list) => {
-      taskList = list || [];
-      // 已结束的任务清理日志缓存，避免无限增长
-      const alive = new Set(taskList.map((t) => t.id));
-      for (const id of [...taskLogs.keys()]) {
-        if (!alive.has(id)) {
-          taskLogs.delete(id);
-          expandedLogs.delete(id);
-        }
-      }
-      renderTasks();
-    });
-    window.api.on.taskLog((p) => {
-      if (!p || !p.taskId) return;
-      appendTaskLog(p.taskId, p.text);
-      const panel = taskPanelEl();
-      if (panel && !panel.hidden) renderTasks();
-    });
-    window.api.tasks.list().then((res) => {
-      if (res && res.ok) {
-        taskList = res.data || [];
-        renderTasks();
-      }
-    }).catch(() => {});
+    const listEl = document.getElementById('task-list');
+    if (listEl) {
+      window.TaskView.register(listEl, { maxActive: 5, maxDone: 5, onRender: paintTaskButton });
+    }
+    window.TaskView.subscribe();
   }
 
   /* ================= 命令面板 ================= */
@@ -143,14 +56,14 @@
   let activeIndex = 0;
 
   const PAGES = [
-    { id: 'home', title: '启动', icon: '▶' },
-    { id: 'versions', title: '版本', icon: '☰' },
-    { id: 'resources', title: '资源中心', icon: '★' },
-    { id: 'worlds', title: '存档', icon: '🗂' },
-    { id: 'multiplayer', title: '联机', icon: '⚛' },
-    { id: 'skins', title: '皮肤', icon: '☼' },
-    { id: 'accounts', title: '账号', icon: '☻' },
-    { id: 'settings', title: '设置', icon: '⚙' },
+    { id: 'home', title: '启动', icon: 'play' },
+    { id: 'versions', title: '版本', icon: 'layers' },
+    { id: 'resources', title: '资源中心', icon: 'grid' },
+    { id: 'worlds', title: '存档', icon: 'folder' },
+    { id: 'multiplayer', title: '联机', icon: 'globe' },
+    { id: 'skins', title: '皮肤', icon: 'user' },
+    { id: 'accounts', title: '账号', icon: 'userCircle' },
+    { id: 'settings', title: '设置', icon: 'settings' },
   ];
 
   function buildItems() {
@@ -168,7 +81,7 @@
       items.push({
         title: `选择实例：${inst.name}`,
         sub: window.Core.instanceMeta(inst),
-        icon: window.Core.loaderIcon(inst.loader),
+        icon: window.Icons.LOADER_ICON[inst.loader] || 'box',
         run: async () => {
           await window.Core.call(window.api.instances.select, inst.id);
           await window.App.refreshAll();
@@ -182,7 +95,7 @@
       items.push({
         title: `切换游戏目录：${d.name}`,
         sub: d.path,
-        icon: '📁',
+        icon: 'folder',
         run: () => window.App.switchGameDir(d.id),
       });
     });
@@ -191,7 +104,7 @@
       items.push({
         title: `版本：${v.id}`,
         sub: v.type,
-        icon: '📦',
+        icon: 'box',
         run: () => window.App.go('versions'),
       });
     });
@@ -199,19 +112,19 @@
     items.push({
       title: '启动游戏',
       sub: 'Ctrl+L',
-      icon: '🚀',
+      icon: 'play',
       run: () => window.Pages.home && window.Pages.home.launchSelected && window.Pages.home.launchSelected(),
     });
     items.push({
       title: '安装新版本',
       sub: '版本页',
-      icon: '⬇',
+      icon: 'download',
       run: () => window.App.go('versions'),
     });
     items.push({
       title: '导入整合包（.mrpack）',
       sub: '版本页',
-      icon: '📥',
+      icon: 'import',
       run: () => {
         window.App.go('versions');
         if (window.Pages.versions && window.Pages.versions.openImport) window.Pages.versions.openImport();
@@ -220,32 +133,32 @@
     items.push({
       title: '打开游戏目录',
       sub: '文件管理器',
-      icon: '📁',
+      icon: 'folder',
       run: () => state.appInfo && window.api.app.openPath(state.appInfo.paths.root),
     });
     items.push({
       title: '打开当前游戏目录',
       sub: '实例所在目录',
-      icon: '📂',
+      icon: 'folderOpen',
       run: () => state.appInfo && state.appInfo.paths.gameDir
         && window.api.app.openPath(state.appInfo.paths.gameDir),
     });
     items.push({
       title: '管理游戏目录',
       sub: '设置页',
-      icon: '🗂',
+      icon: 'folder',
       run: () => window.App.go('settings'),
     });
     items.push({
       title: '检测模组冲突',
       sub: '资源中心',
-      icon: '🩺',
+      icon: 'stethoscope',
       run: () => window.App.go('resources'),
     });
     items.push({
       title: '检查模组更新',
       sub: '资源中心',
-      icon: '⬆',
+      icon: 'upload',
       run: () => {
         if (window.Pages.resources && window.Pages.resources.checkUpdates) window.Pages.resources.checkUpdates();
         else window.App.go('resources');
@@ -254,25 +167,25 @@
     items.push({
       title: '备份当前实例的所有世界',
       sub: '存档',
-      icon: '🗂',
+      icon: 'folder',
       run: () => window.Pages.worlds && window.Pages.worlds.backupAll(),
     });
     items.push({
       title: '打开截图画廊',
       sub: '存档',
-      icon: '🖼',
+      icon: 'image',
       run: () => window.Pages.worlds && window.Pages.worlds.openShots(),
     });
     items.push({
       title: '导出诊断包',
       sub: '反馈问题用',
-      icon: '🧰',
+      icon: 'toolbox',
       run: () => window.App.exportBundle && window.App.exportBundle(),
     });
     items.push({
       title: '切换深色 / 浅色外观',
       sub: '外观',
-      icon: '🌓',
+      icon: 'moon',
       run: () => window.App.toggleThemeMode && window.App.toggleThemeMode(),
     });
     return items;
@@ -299,7 +212,7 @@
         onmouseenter: () => { activeIndex = idx; renderPalette(); },
         onclick: () => runItem(idx),
       },
-        h('span', { class: 'palette-item-icon' }, it.icon || '•'),
+        h('span', { class: 'palette-item-icon' }, window.Icons.el(it.icon || 'pin', 15)),
         h('span', { class: 'palette-item-title' }, it.title),
         it.sub ? h('span', { class: 'palette-item-sub' }, it.sub) : null,
       ));

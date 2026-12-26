@@ -8,10 +8,10 @@
   window.Pages = window.Pages || {};
 
   const TYPES = [
-    { id: 'mod', label: '模组', icon: '🧩' },
-    { id: 'resourcepack', label: '资源包', icon: '🎨' },
-    { id: 'shader', label: '光影', icon: '✨' },
-    { id: 'datapack', label: '数据包', icon: '📜' },
+    { id: 'mod', label: '模组', icon: 'puzzle' },
+    { id: 'resourcepack', label: '资源包', icon: 'palette' },
+    { id: 'shader', label: '光影', icon: 'sun' },
+    { id: 'datapack', label: '数据包', icon: 'scroll' },
   ];
 
   const SOURCES = [
@@ -131,7 +131,7 @@
           results = null;
           doSearch();
         },
-      }, `${t.icon} ${t.label}`));
+      }, window.Icons.el(t.icon, 14), t.label));
     });
     tabs.appendChild(h('button', {
       class: `tab ${view === 'installed' ? 'active' : ''}`,
@@ -233,7 +233,7 @@
     }
     if (!results) {
       wrap.appendChild(emptyState({
-        icon: '🔍',
+        icon: 'search',
         title: '输入关键词开始搜索',
         desc: '也可以直接点「搜索」浏览热门内容',
       }));
@@ -241,7 +241,7 @@
     }
     if (!results.hits.length) {
       wrap.appendChild(emptyState({
-        icon: '🫙',
+        icon: 'jar',
         title: '没有找到内容',
         desc: '换个关键词，或取消勾选版本过滤',
       }));
@@ -269,10 +269,10 @@
         ),
         h('div', { class: 'res-desc' }, hit.description || ''),
         h('div', { class: 'res-foot' },
-          h('span', {}, `⬇ ${formatNumber(hit.downloads)}`),
+          h('span', { class: 'stat-inline' }, window.Icons.el('download', 12), formatNumber(hit.downloads)),
           source === 'curseforge'
             ? h('span', {}, `更新于 ${formatDate(hit.dateModified)}`)
-            : h('span', {}, `♥ ${formatNumber(hit.follows)}`),
+            : h('span', { class: 'stat-inline' }, window.Icons.el('heart', 12), formatNumber(hit.follows)),
           h('span', { class: 'spacer' }),
           (hit.categories || []).slice(0, 2).map((c) => h('span', { class: 'tag' }, c)),
         ),
@@ -338,7 +338,7 @@
 
       if (!versions.length) {
         body.appendChild(emptyState({
-          icon: '🫙',
+          icon: 'jar',
           title: '没有匹配当前版本/加载器的文件',
           desc: '可取消搜索页的版本过滤后再试',
         }));
@@ -401,7 +401,7 @@
       }
     } catch (e) {
       clear(body);
-      body.appendChild(emptyState({ icon: '⚠', title: '加载失败', desc: e.message }));
+      body.appendChild(emptyState({ icon: 'alert', title: '加载失败', desc: e.message }));
     }
   }
 
@@ -422,7 +422,7 @@
       });
     } catch (e) {
       clear(body);
-      body.appendChild(emptyState({ icon: '⚠', title: '加载失败', desc: e.message }));
+      body.appendChild(emptyState({ icon: 'alert', title: '加载失败', desc: e.message }));
       return;
     }
 
@@ -449,7 +449,7 @@
 
     if (!files.length) {
       body.appendChild(emptyState({
-        icon: '🫙',
+        icon: 'jar',
         title: '没有匹配当前版本/加载器的文件',
         desc: '可取消搜索页的版本过滤后再试',
       }));
@@ -514,7 +514,7 @@
     const inst = currentInstance();
     if (!inst) {
       root.appendChild(emptyState({
-        icon: '📦',
+        icon: 'box',
         title: '请先选择实例',
         desc: '在「启动」页选择实例后再管理资源',
       }));
@@ -549,7 +549,7 @@
       groups.forEach(({ type, items }) => {
         const card = h('div', { class: 'card' },
           h('div', { class: 'card-title' },
-            `${type.icon} ${type.label}`,
+            window.Icons.el(type.icon, 15), type.label,
             h('span', { class: 'card-sub' }, `${items.length} 个文件`),
             h('span', { class: 'spacer' }),
             h('button', {
@@ -607,7 +607,7 @@
       });
     } catch (e) {
       clear(wrap);
-      wrap.appendChild(emptyState({ icon: '⚠', title: '读取失败', desc: e.message }));
+      wrap.appendChild(emptyState({ icon: 'alert', title: '读取失败', desc: e.message }));
     }
   }
 
@@ -633,7 +633,7 @@
       ));
 
       if (!res.count) {
-        body.appendChild(emptyState({ icon: '🧩', title: '这个实例还没有模组', desc: '到「模组」页搜索并安装' }));
+        body.appendChild(emptyState({ icon: 'puzzle', title: '这个实例还没有模组', desc: '到「模组」页搜索并安装' }));
         return;
       }
 
@@ -649,7 +649,7 @@
         });
       } else {
         body.appendChild(h('div', { class: 'issue' },
-          h('div', { class: 'issue-title' }, h('span', { class: 'health-ok' }, '✓'), '模组状态良好'),
+          h('div', { class: 'issue-title' }, h('span', { class: 'health-ok' }, window.Icons.el('check', 14)), '模组状态良好'),
           h('div', { class: 'issue-detail' }, '没有发现重复模组、缺失前置或加载器不匹配的问题。'),
         ));
       }
@@ -672,7 +672,7 @@
       body.appendChild(list);
     } catch (e) {
       clear(body);
-      body.appendChild(emptyState({ icon: '⚠', title: '检测失败', desc: e.message }));
+      body.appendChild(emptyState({ icon: 'alert', title: '检测失败', desc: e.message }));
     }
   }
 
@@ -692,14 +692,14 @@
     } catch (e) {
       if (!document.body.contains(body)) return;
       clear(body);
-      body.appendChild(emptyState({ icon: '⚠', title: '检查失败', desc: e.message }));
+      body.appendChild(emptyState({ icon: 'alert', title: '检查失败', desc: e.message }));
       return;
     }
     if (!document.body.contains(body)) return;
     clear(body);
 
     if (!res.total) {
-      body.appendChild(emptyState({ icon: '🧩', title: '这个实例还没有模组', desc: '到「模组」页搜索并安装' }));
+      body.appendChild(emptyState({ icon: 'puzzle', title: '这个实例还没有模组', desc: '到「模组」页搜索并安装' }));
       return;
     }
 
@@ -715,7 +715,7 @@
     if (!res.items.length) {
       body.appendChild(h('div', { class: 'issue' },
         h('div', { class: 'issue-title' },
-          h('span', { class: res.checked ? 'health-ok' : '' }, res.checked ? '✓' : '!'),
+          h('span', { class: res.checked ? 'health-ok' : '' }, window.Icons.el(res.checked ? 'check' : 'alert', 14)),
           res.checked ? '没有可用的更新' : '无法自动检查'),
         h('div', { class: 'issue-detail' },
           res.checked
@@ -737,7 +737,7 @@
         h('div', {
           class: 'item-icon',
           style: it.iconUrl ? { backgroundImage: `url(${it.iconUrl})` } : {},
-        }, it.iconUrl ? null : '🧩'),
+        }, it.iconUrl ? null : window.Icons.el('puzzle', 18)),
         h('div', { class: 'item-main' },
           h('div', { class: 'item-title' },
             it.projectTitle,

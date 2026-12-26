@@ -33,7 +33,6 @@
     root.appendChild(h('div', { class: 'page-header' },
       h('div', {},
         h('h2', { class: 'page-title' }, '设置'),
-        h('div', { class: 'page-desc' }, '主题外观、下载源、Java、内存与启动参数'),
       ),
     ));
 
@@ -213,11 +212,11 @@
       probeInfo.textContent = '正在检测该路径…';
       call(window.api.java.probe, { path: p })
         .then((info) => {
-          probeInfo.textContent = `✓ 可用：Java ${info.major}（${info.version}，${info.arch} 位）`;
+          probeInfo.textContent = `可用：Java ${info.major}（${info.version}，${info.arch} 位）`;
           probeInfo.style.color = 'var(--green)';
         })
         .catch((e) => {
-          probeInfo.textContent = `✗ ${e.message}`;
+          probeInfo.textContent = `不可用：${e.message}`;
           probeInfo.style.color = 'var(--red)';
         });
     }
@@ -723,8 +722,8 @@
         `PixelCraft mc v${info ? info.version : '-'} · ${info ? `${info.platform}/${info.arch}` : ''}`),
     ));
 
-    /* ================= 保存 ================= */
-    root.appendChild(h('div', { class: 'row' },
+    /* ================= 保存（吸底操作栏，无需滚到最下面） ================= */
+    root.appendChild(h('div', { class: 'row settings-actions' },
       h('button', {
         class: 'btn btn-primary btn-lg',
         onclick: async () => {

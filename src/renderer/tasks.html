@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>任务中心</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/tasks.css" />
+</head>
+<body class="tasks-window">
+  <header class="titlebar">
+    <div class="titlebar-left">
+      <span class="logo-text">任务中心</span>
+      <span class="tw-count" id="tw-count"></span>
+    </div>
+    <div class="titlebar-right">
+      <button class="btn btn-sm btn-ghost" id="tw-clear">清除已结束</button>
+      <button class="win-btn" id="btn-min" title="最小化">&#8211;</button>
+      <button class="win-btn" id="btn-max" title="最大化">&#9633;</button>
+      <button class="win-btn win-close" id="btn-close" title="关闭">&#10005;</button>
+    </div>
+  </header>
+
+  <div class="tw-summary" id="tw-summary" hidden>
+    <div class="tw-sum-item">
+      <span class="tw-sum-label">总速度</span>
+      <span class="tw-sum-value" id="tw-speed">-</span>
+    </div>
+    <div class="tw-sum-item">
+      <span class="tw-sum-label">已下载</span>
+      <span class="tw-sum-value" id="tw-bytes">-</span>
+    </div>
+    <div class="tw-sum-item">
+      <span class="tw-sum-label">已完成文件</span>
+      <span class="tw-sum-value" id="tw-files">0</span>
+    </div>
+    <div class="tw-sum-item">
+      <span class="tw-sum-label">进行中</span>
+      <span class="tw-sum-value" id="tw-running">0</span>
+    </div>
+  </div>
+
+  <main class="tw-body" id="tw-body"></main>
+
+  <script src="js/icons.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/taskview.js"></script>
+  <script src="js/tasks-window.js"></script>
+</body>
+</html>

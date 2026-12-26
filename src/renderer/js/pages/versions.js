@@ -59,7 +59,6 @@
     root.appendChild(h('div', { class: 'page-header' },
       h('div', {},
         h('h2', { class: 'page-title' }, '版本'),
-        h('div', { class: 'page-desc' }, '安装原版或带 Mod 加载器的版本，每个版本可创建为独立实例；也可以直接导入整合包'),
       ),
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: () => loadVersions(true).then(render) }, '刷新列表'),
@@ -138,7 +137,7 @@
     const list = filtered();
     if (!list.length) {
       wrap.appendChild(emptyState({
-        icon: '🔍',
+        icon: 'search',
         title: '没有匹配的版本',
         desc: '试试打开「显示快照」或清空搜索词',
       }));
@@ -149,7 +148,7 @@
     wrap.appendChild(pagedList(list, (v) => {
       const installed = state.installedVersions.some((i) => i.id === v.id);
       return h('div', { class: 'list-item' },
-        h('div', { class: 'item-icon' }, v.type === 'release' ? '🌿' : v.type === 'snapshot' ? '🧪' : '🕰'),
+        h('div', { class: 'item-icon' }, window.Icons.el(window.Icons.VERSION_TYPE_ICON[v.type] || 'clock', 18)),
         h('div', { class: 'item-main' },
           h('div', { class: 'item-title' },
             v.id,
@@ -327,7 +326,7 @@
   function renderInstalled() {
     if (!state.installedVersions.length) {
       root.appendChild(emptyState({
-        icon: '📦',
+        icon: 'box',
         title: '还没有安装任何版本',
         desc: '切换到「安装新版本」页开始安装',
       }));
@@ -389,13 +388,13 @@
       clear(body);
       if (res.ok) {
         body.appendChild(h('div', { class: 'issue' },
-          h('div', { class: 'issue-title' }, h('span', { class: 'health-ok' }, '✓'), '文件完整'),
+          h('div', { class: 'issue-title' }, h('span', { class: 'health-ok' }, window.Icons.el('check', 14)), '文件完整'),
           h('div', { class: 'issue-detail' }, `已检查 ${res.checked} 个文件，全部存在。`),
         ));
         return;
       }
       body.appendChild(h('div', { class: 'issue error' },
-        h('div', { class: 'issue-title' }, h('span', { class: 'health-bad' }, '✕'), `缺少 ${res.missing.length} 项`),
+        h('div', { class: 'issue-title' }, h('span', { class: 'health-bad' }, window.Icons.el('close', 14)), `缺少 ${res.missing.length} 项`),
         h('div', { class: 'issue-detail' }, res.missing.map((m) => m.name).join('、')),
       ));
       body.appendChild(h('div', { class: 'field-hint' }, '点「修复」会重新下载缺失的文件（已存在的文件会跳过）。'));
@@ -420,7 +419,7 @@
       }, '修复'));
     } catch (e) {
       clear(body);
-      body.appendChild(emptyState({ icon: '⚠', title: '校验失败', desc: e.message }));
+      body.appendChild(emptyState({ icon: 'alert', title: '校验失败', desc: e.message }));
     }
   }
 
@@ -524,11 +523,11 @@
       return;
     }
     if (!packResults) {
-      wrap.appendChild(emptyState({ icon: '📥', title: '搜索整合包', desc: '输入关键词，或直接点「搜索」浏览热门整合包' }));
+      wrap.appendChild(emptyState({ icon: 'import', title: '搜索整合包', desc: '输入关键词，或直接点「搜索」浏览热门整合包' }));
       return;
     }
     if (!packResults.hits.length) {
-      wrap.appendChild(emptyState({ icon: '🔍', title: '没有找到整合包', desc: '换个关键词试试' }));
+      wrap.appendChild(emptyState({ icon: 'search', title: '没有找到整合包', desc: '换个关键词试试' }));
       return;
     }
 
@@ -550,7 +549,7 @@
         ),
         h('div', { class: 'res-desc' }, hit.description || ''),
         h('div', { class: 'res-foot' },
-          h('span', {}, `⬇ ${formatNumber(hit.downloads)}`),
+          h('span', { class: 'stat-inline' }, window.Icons.el('download', 12), formatNumber(hit.downloads)),
           h('span', { class: 'spacer' }),
           h('button', {
             class: 'btn btn-sm btn-primary',

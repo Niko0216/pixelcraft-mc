@@ -3,7 +3,7 @@
   'use strict';
   const {
     h, clear, call, toast, state, copy, emptyState, kv, switchEl,
-    loaderIcon, loaderLabel, accountTypeLabel, instanceMeta, confirmDialog, openModal,
+    loaderLabel, accountTypeLabel, instanceMeta, confirmDialog, openModal,
   } = window.Core;
   window.Pages = window.Pages || {};
 
@@ -12,16 +12,11 @@
   let logBuffer = [];
   let lastExit = null;
 
-  const ICON_CHOICES = ['🌿', '📦', '⚔', '🔥', '🧵', '🧶', '💎', '🧪', '🏰', '🚀', '🐉', '⭐'];
-  const LEGACY_ICON = { grass: '🌿', pack: '📦' };
+  const ICON_CHOICES = ['leaf', 'box', 'anvil', 'flame', 'spool', 'flask', 'shader', 'brick', 'play', 'globe', 'crown', 'folder'];
 
-  function iconOf(inst) {
-    if (!inst) return '📦';
-    const ic = inst.icon;
-    if (!ic) return loaderIcon(inst.loader);
-    if (LEGACY_ICON[ic]) return LEGACY_ICON[ic];
-    if (ic.length <= 2) return ic;
-    return loaderIcon(inst.loader);
+  /** 实例图标元素（兼容旧配置里的 emoji） */
+  function iconOf(inst, size = 16) {
+    return window.Icons.el(window.Icons.instanceIconName(inst), size);
   }
 
   function appendLog(entry) {
@@ -52,43 +47,37 @@
     const left = h('div', {});
     const right = h('div', {});
 
-    /* ---- 英雄区 ---- */
-    const hero = h('div', { class: 'hero' },
-      h('div', { class: 'hero-top' },
-        h('div', { class: 'hero-icon' }, iconOf(inst)),
-        h('div', { class: 'grow' },
-          h('div', { class: 'hero-instance' }, inst ? inst.name : '还没有实例'),
-          h('div', { class: 'hero-meta' },
-            inst ? h('span', { class: 'tag tag-blue' }, instanceMeta(inst)) : h('span', { class: 'tag' }, '未选择版本'),
-            h('span', { class: 'tag' }, acc ? `${acc.name}（${accountTypeLabel(acc.type)}）` : '未选择账号'),
-            inst && inst.autoJoin ? h('span', { class: 'tag tag-green' }, `自动进入 ${inst.autoJoin}`) : null,
-          ),
-        ),
+    /* ---- 启动条 ---- */
+    const meta = [];
+    if (inst) meta.push(instanceMeta(inst));
+    meta.push(acc ? `${acc.name}（${accountTypeLabel(acc.type)}）` : '未登录');
+    if (inst && inst.autoJoin) meta.push(`自动进入 ${inst.autoJoin}`);
+
+    const hero = h('div', { class: 'launchbar' },
+      h('div', { class: 'launchbar-icon' }, iconOf(inst, 22)),
+      h('div', { class: 'launchbar-main' },
+        h('div', { class: 'launchbar-name' }, inst ? inst.name : '还没有实例'),
+        h('div', { class: 'launchbar-meta' }, meta.join(' · ')),
       ),
-      h('div', { class: 'hero-actions' },
+      h('div', { class: 'launchbar-actions' },
+        inst ? h('button', { class: 'btn btn-sm btn-ghost', onclick: () => openEdit(inst) }, '编辑') : null,
+        h('button', { class: 'btn btn-sm btn-ghost', onclick: () => window.App.go('accounts') }, '切换账号'),
         h('button', {
           class: `launch-btn ${state.gameRunning ? 'running' : ''}`,
           id: 'btn-launch',
           onclick: onLaunch,
           disabled: !inst || !acc,
         }, state.gameRunning ? '结束游戏' : '启动游戏'),
-        inst ? h('button', { class: 'btn', onclick: () => openEdit(inst) }, '编辑实例') : null,
-        h('button', { class: 'btn', onclick: () => window.App.go('versions') }, '安装新版本'),
-        h('button', { class: 'btn btn-ghost', onclick: () => window.App.go('accounts') }, '切换账号'),
       ),
-      !inst ? h('div', { class: 'field-hint', style: { marginTop: '12px' } }, '先到「版本」页创建一个实例，再回来启动。') : null,
-      !acc && inst ? h('div', { class: 'field-hint', style: { marginTop: '12px' } }, '还没有账号，到「账号」页添加一个离线账号或登录正版。') : null,
     );
     left.appendChild(hero);
 
-    /* ---- 概览指标 ---- */
-    left.appendChild(h('div', { class: 'stat-row' },
-      stat('实例', String(state.instances.length), '独立存档与模组'),
-      stat('已装版本', String(state.installedVersions.length), '含加载器版本'),
-      stat('账号', acc ? acc.name : '未登录', acc ? accountTypeLabel(acc.type) : '点此添加'),
-      stat('下载源', state.settings.mirror === 'bmclapi' ? 'BMCLAPI' : (state.settings.mirror === 'official' ? '官方源' : '自动最快'),
-        state.settings.mirror === 'auto' ? '按实测速度选源' : (state.settings.autoMirrorFallback === false ? '固定源' : '失败自动回退')),
-    ));
+    if (!inst || !acc) {
+      left.appendChild(h('div', { class: 'notice' },
+        !inst ? '还没有实例。到「版本」页创建一个，或导入整合包。'
+          : '还没有账号。到「账号」页添加离线账号或登录正版。',
+      ));
+    }
 
     /* ---- 实例列表 ---- */
     const dirs = state.gameDirs || [];
@@ -114,7 +103,7 @@
 
     if (!state.instances.length) {
       instCard.appendChild(emptyState({
-        icon: '🧱',
+        icon: 'brick',
         title: '还没有实例',
         desc: '前往「版本」页选择游戏版本并创建实例，或导入一个整合包',
         action: h('button', { class: 'btn btn-primary', onclick: () => window.App.go('versions') }, '去创建实例'),
@@ -128,7 +117,7 @@
           onclick: () => selectInstance(i.id),
         },
           h('div', { class: 'inst-card-head' },
-            h('div', { class: 'inst-card-icon' }, iconOf(i)),
+            h('div', { class: 'inst-card-icon' }, iconOf(i, 18)),
             h('div', { class: 'grow' },
               h('div', { class: 'inst-card-name' }, i.name),
               h('div', { class: 'inst-card-meta' }, instanceMeta(i),
@@ -241,14 +230,6 @@
     root.appendChild(h('div', { class: 'home-grid' }, left, right));
   }
 
-  function stat(label, value, sub) {
-    return h('div', { class: 'stat-card' },
-      h('div', { class: 'stat-label' }, label),
-      h('div', { class: 'stat-value' }, value),
-      h('div', { class: 'stat-sub' }, sub),
-    );
-  }
-
   function renderCrashCard(exit) {
     const a = exit.analysis;
     const card = h('div', { class: 'card' },
@@ -317,7 +298,7 @@
 
   async function openEdit(inst) {
     const skins = await call(window.api.skins.list).catch(() => []);
-    let icon = iconOf(inst);
+    let icon = window.Icons.instanceIconName(inst);
     let close;
 
     const nameInput = h('input', { type: 'text', value: inst.name });
@@ -339,9 +320,10 @@
       clear(iconRow);
       ICON_CHOICES.forEach((ic) => {
         iconRow.appendChild(h('button', {
-          class: `chip ${icon === ic ? 'active' : ''}`,
+          class: `chip chip-icon ${icon === ic ? 'active' : ''}`,
+          title: ic,
           onclick: () => { icon = ic; paintIcons(); },
-        }, ic));
+        }, window.Icons.el(ic, 16)));
       });
     }
     paintIcons();
@@ -533,8 +515,8 @@
         style: { marginBottom: '8px' },
       },
         h('div', { class: 'issue-title' },
-          h('span', { class: c.ok ? 'health-ok' : (c.level === 'error' ? 'health-bad' : ''), style: { color: c.ok ? 'var(--green)' : (c.level === 'error' ? 'var(--red)' : 'var(--amber)') } },
-            c.ok ? '✓' : (c.level === 'error' ? '✕' : '!')),
+          h('span', { class: c.ok ? 'health-ok' : (c.level === 'error' ? 'health-bad' : 'health-warn') },
+            window.Icons.el(c.ok ? 'check' : (c.level === 'error' ? 'close' : 'alert'), 14)),
           c.name,
         ),
         h('div', { class: 'issue-detail' }, c.message),

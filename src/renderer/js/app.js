@@ -20,11 +20,12 @@
     }
   }
 
-  function renderSidebarAccount() {
+  function renderAccountChip() {
     const acc = state.selectedAccount;
-    const nameEl = $('#sidebar-name');
-    const typeEl = $('#sidebar-type');
-    const avatarEl = $('#sidebar-avatar');
+    const nameEl = $('#account-name');
+    const typeEl = $('#account-type');
+    const avatarEl = $('#account-avatar');
+    if (!nameEl || !typeEl || !avatarEl) return;
     if (!acc) {
       nameEl.textContent = '未登录';
       typeEl.textContent = '点击添加账号';
@@ -68,7 +69,7 @@
       const verLabel = $('#version-label');
       if (verLabel) verLabel.textContent = appInfo ? `v${appInfo.version}` : '';
 
-      renderSidebarAccount();
+      renderAccountChip();
       const mod = window.Pages[currentPage];
       if (mod) mod.render();
     } catch (e) {
@@ -126,7 +127,8 @@
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.addEventListener('click', () => go(btn.dataset.page));
     });
-    $('#sidebar-account').addEventListener('click', () => go('accounts'));
+    const chip = $('#account-chip');
+    if (chip) chip.addEventListener('click', () => go('accounts'));
   }
 
   function setupEvents() {

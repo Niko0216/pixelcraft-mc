@@ -33,7 +33,7 @@
     const i = inst();
     if (!i) {
       root.appendChild(emptyState({
-        icon: '🧱',
+        icon: 'brick',
         title: '还没有实例',
         desc: '先到「版本」页创建实例并进入游戏，这里才会出现世界与截图',
         action: h('button', { class: 'btn btn-primary', onclick: () => window.App.go('versions') }, '去创建实例'),
@@ -45,11 +45,11 @@
       h('button', {
         class: `tab ${tab === 'worlds' ? 'active' : ''}`,
         onclick: () => { if (tab !== 'worlds') { tab = 'worlds'; render(); } },
-      }, '🗂 世界备份'),
+      }, window.Icons.el('folder', 14), '世界备份'),
       h('button', {
         class: `tab ${tab === 'shots' ? 'active' : ''}`,
         onclick: () => { if (tab !== 'shots') { tab = 'shots'; render(); } },
-      }, '🖼 截图画廊'),
+      }, window.Icons.el('image', 14), '截图画廊'),
     ));
 
     if (tab === 'worlds') await renderWorlds(i);
@@ -72,7 +72,6 @@
     return h('div', { class: 'page-header' },
       h('div', {},
         h('h2', { class: 'page-title' }, '存档'),
-        h('div', { class: 'page-desc' }, '世界备份与恢复、截图浏览；备份存在游戏目录的 backups 文件夹，不会被游戏或整合包导出带上'),
       ),
       state.instances.length
         ? h('div', { class: 'row' },
@@ -99,7 +98,7 @@
     } catch (e) {
       if (!document.body.contains(wrap)) return;
       clear(wrap);
-      wrap.appendChild(emptyState({ icon: '⚠', title: '读取失败', desc: e.message }));
+      wrap.appendChild(emptyState({ icon: 'alert', title: '读取失败', desc: e.message }));
       return;
     }
     if (!document.body.contains(wrap)) return;
@@ -118,7 +117,7 @@
     );
     if (!worlds.length) {
       worldCard.appendChild(emptyState({
-        icon: '🌍',
+        icon: 'globe',
         title: '这个实例还没有世界',
         desc: '进入游戏创建世界后，回到这里就能备份',
       }));
@@ -185,7 +184,7 @@
   function worldRow(i, w) {
     const active = worldFilter === w.name;
     return h('div', { class: 'list-item' + (active ? ' selected' : '') },
-      h('div', { class: 'item-icon' }, '🌍'),
+      h('div', { class: 'item-icon' }, window.Icons.el('globe', 18)),
       h('div', { class: 'item-main' },
         h('div', { class: 'item-title' },
           w.name,
@@ -215,7 +214,7 @@
 
   function backupRow(i, b) {
     return h('div', { class: 'list-item' },
-      h('div', { class: 'item-icon' }, '📦'),
+      h('div', { class: 'item-icon' }, window.Icons.el('box', 18)),
       h('div', { class: 'item-main' },
         h('div', { class: 'item-title' },
           b.world || '未知世界',
@@ -354,7 +353,7 @@
     } catch (e) {
       if (!document.body.contains(wrap)) return;
       clear(wrap);
-      wrap.appendChild(emptyState({ icon: '⚠', title: '读取失败', desc: e.message }));
+      wrap.appendChild(emptyState({ icon: 'alert', title: '读取失败', desc: e.message }));
       return;
     }
     if (!document.body.contains(wrap)) return;
@@ -372,7 +371,7 @@
 
     if (!items.length) {
       card.appendChild(emptyState({
-        icon: '🖼',
+        icon: 'image',
         title: '还没有截图',
         desc: '游戏里按 F2 截图，图片会出现在实例的 screenshots 文件夹',
       }));

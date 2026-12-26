@@ -153,6 +153,11 @@
 
   function toast(message, type = 'info', duration = 3600, action = null) {
     const container = $('#toast-container');
+    // 独立任务窗口没有 toast 容器，提示退化为控制台输出
+    if (!container) {
+      console.log(`[${type}] ${message}`);
+      return;
+    }
     const el = h('div', { class: `toast ${type}` }, h('span', {}, message));
     if (action && action.label) {
       el.appendChild(h('span', {
@@ -247,9 +252,11 @@
     return h('label', { class: 'check-row' }, input, h('span', {}, label));
   }
 
-  function emptyState({ icon = '📦', title, desc, action }) {
+  /** 空状态：icon 传图标名（见 icons.js），旧 emoji 也能兼容 */
+  function emptyState({ icon = 'box', title, desc, action }) {
+    const name = window.Icons.LEGACY_EMOJI[icon] || icon;
     return h('div', { class: 'empty' },
-      h('div', { class: 'empty-icon' }, icon),
+      h('div', { class: 'empty-icon' }, window.Icons.el(name, 26)),
       h('div', { class: 'empty-title' }, title),
       desc ? h('div', {}, desc) : null,
       action ? h('div', { style: { marginTop: '14px' } }, action) : null,
@@ -264,13 +271,13 @@
   }
 
   const LOADER_NAME = { vanilla: '原版', fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
-  const LOADER_ICON = { vanilla: '🌿', fabric: '🧵', quilt: '🧶', forge: '⚒', neoforge: '🔥', pack: '📦' };
 
   function loaderLabel(loader) {
     return LOADER_NAME[loader] || loader;
   }
-  function loaderIcon(loader) {
-    return LOADER_ICON[loader] || '📦';
+  /** 返回加载器图标元素 */
+  function loaderIcon(loader, size = 16) {
+    return window.Icons.el(window.Icons.LOADER_ICON[loader] || 'box', size);
   }
   function accountTypeLabel(t) {
     return { offline: '离线', microsoft: '正版', yggdrasil: '皮肤站' }[t] || t;
@@ -300,14 +307,12 @@
 
   /* ---------- 主题 ---------- */
   const THEME_PRESETS = [
-    { id: 'ocean',   name: '海洋蓝', color: '#4c8dff' },
-    { id: 'emerald', name: '翡翠绿', color: '#2fbf71' },
-    { id: 'violet',  name: '星云紫', color: '#8b5cf6' },
-    { id: 'rose',    name: '樱花粉', color: '#f45b8a' },
-    { id: 'amber',   name: '琥珀橙', color: '#f59e0b' },
-    { id: 'crimson', name: '绯红',   color: '#ef4444' },
-    { id: 'teal',    name: '青碧',   color: '#14b8a6' },
-    { id: 'slate',   name: '石墨灰', color: '#64748b' },
+    { id: 'blue',   name: '蓝',   color: '#4c8dff' },
+    { id: 'green',  name: '绿',   color: '#2fbf71' },
+    { id: 'purple', name: '紫',   color: '#8b5cf6' },
+    { id: 'orange', name: '橙',   color: '#f59e0b' },
+    { id: 'red',    name: '红',   color: '#ef4444' },
+    { id: 'gray',   name: '灰',   color: '#64748b' },
   ];
 
   function hexToRgb(hex) {
@@ -451,7 +456,7 @@
     formatBytes, formatNumber, formatDate, formatDateTime, formatDuration,
     copy, toast, openModal, closeModal, confirmDialog,
     switchEl, checkRow, emptyState, kv, pagedList,
-    LOADER_NAME, LOADER_ICON, loaderLabel, loaderIcon, accountTypeLabel, instanceMeta,
+    LOADER_NAME, loaderLabel, loaderIcon, accountTypeLabel, instanceMeta,
     DIR_MODE_LABEL, dirModeLabel, joinPath,
     state, on, emit,
     setStatus, setProgress, trackTask, updateTask, endTask,

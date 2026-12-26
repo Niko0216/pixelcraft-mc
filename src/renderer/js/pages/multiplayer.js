@@ -36,7 +36,6 @@
     root.appendChild(h('div', { class: 'page-header' },
       h('div', {},
         h('h2', { class: 'page-title' }, '联机'),
-        h('div', { class: 'page-desc' }, '陶瓦联机：创建房间拿到邀请码，朋友输入即可加入；EasyTier：自建虚拟局域网；服务器：直连与延迟测试'),
       ),
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: runDiagnose }, '联机自检'),
@@ -224,7 +223,7 @@
       const list = h('div', { class: 'list' });
       st.profiles.forEach((p) => {
         list.appendChild(h('div', { class: 'list-item' },
-          h('div', { class: 'item-icon' }, p.kind === 'HOST' ? '👑' : '🙂'),
+          h('div', { class: 'item-icon' }, window.Icons.el(p.kind === 'HOST' ? 'crown' : 'user', 18)),
           h('div', { class: 'item-main' },
             h('div', { class: 'item-title' }, p.name || '未知玩家',
               h('span', { class: `tag ${p.kind === 'HOST' ? 'tag-amber' : 'tag-blue'}` }, p.kind === 'HOST' ? '房主' : '成员')),
@@ -371,7 +370,7 @@
           style: { marginBottom: '9px' },
         },
           h('div', { class: 'issue-title' },
-            h('span', { style: { color: it.ok ? 'var(--green)' : 'var(--red)' } }, it.ok ? '✓' : '✕'),
+            h('span', { class: it.ok ? 'health-ok' : 'health-bad' }, window.Icons.el(it.ok ? 'check' : 'close', 14)),
             it.name,
           ),
           h('div', { class: 'issue-detail' }, it.message),
@@ -392,7 +391,7 @@
       }
     } catch (e) {
       clear(body);
-      body.appendChild(emptyState({ icon: '⚠', title: '自检失败', desc: e.message }));
+      body.appendChild(emptyState({ icon: 'alert', title: '自检失败', desc: e.message }));
     }
   }
 
@@ -632,7 +631,7 @@
 
     if (!serverList.length) {
       root.appendChild(emptyState({
-        icon: '🖥',
+        icon: 'server',
         title: '还没有服务器',
         desc: '添加后可直接从启动器进入，并显示延迟与在线人数',
       }));
@@ -646,7 +645,7 @@
         h('div', {
           class: 'item-icon',
           style: p && p.icon ? { backgroundImage: `url(${p.icon})`, imageRendering: 'pixelated' } : {},
-        }, p && p.icon ? '' : '🖥'),
+        }, p && p.icon ? '' : window.Icons.el('server', 18)),
         h('div', { class: 'item-main' },
           h('div', { class: 'item-title' },
             s.name,

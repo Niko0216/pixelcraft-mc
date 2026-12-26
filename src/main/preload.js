@@ -50,6 +50,8 @@ contextBridge.exposeInMainWorld('api', {
     list: () => invoke('tasks:list'),
     cancel: (id) => invoke('tasks:cancel', id),
     clear: () => invoke('tasks:clear'),
+    files: (id) => invoke('tasks:files', id),
+    openWindow: () => invoke('tasks:openWindow'),
   },
   versions: {
     list: (opts) => invoke('versions:list', opts),
@@ -205,6 +207,7 @@ contextBridge.exposeInMainWorld('api', {
   on: {
     taskProgress: (fn) => subscribe('task:progress', fn),
     taskLog: (fn) => subscribe('task:log', fn),
+    taskFiles: (fn) => subscribe('task:files', fn),
     tasksChanged: (fn) => subscribe('tasks:changed', fn),
     gameLog: (fn) => subscribe('game:log', fn),
     gameExit: (fn) => subscribe('game:exit', fn),

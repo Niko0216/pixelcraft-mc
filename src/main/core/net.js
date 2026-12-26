@@ -1039,10 +1039,37 @@ async function downloadFile(urlStr, dest, opts = {}) {
 
 /* ---------------- 并发池 ---------------- */
 
+/** 取下载项的展示名：优先 meta.name，其次 url / dest 的文件名 */
+function itemName(item) {
+  const meta = item && item.meta;
+  if (!meta) return '';
+  if (meta.name) return String(meta.name);
+  const raw = meta.url || meta.dest || '';
+  const base = String(raw).split(/[\\/]/).pop();
+  return base || '';
+}
+
+/**
+ * 文件事件路由表：按 AbortSignal 关联到具体任务。
+ * 下载池创建时都带着任务的 signal，用它当键就不必改遍每个调用点。
+ */
+const fileSinkBySignal = new Map();
+
+function setFileSink(signal, fn) {
+  if (!signal) return;
+  if (fn) fileSinkBySignal.set(signal, fn);
+  else fileSinkBySignal.delete(signal);
+}
+
+function fileSinkFor(signal) {
+  return (signal && fileSinkBySignal.get(signal)) || null;
+}
+
 /**
  * 并发池：控制同时下载数量，汇总进度。
  * - 默认「尽力而为」：单个任务失败不中断其余任务；全部跑完后对失败任务降并发补跑若干轮
  * - onProgress(done, total, failed, extra)：extra 含字节进度与重试信息
+ * - onFile(type, name, info)：文件级事件，type 为 start / progress / end
  * - tolerateFailures 为真时不抛错，改为在返回值里给出 failures
  */
 class DownloadPool {
@@ -1066,6 +1093,8 @@ class DownloadPool {
     this.round = 0;
     this.lastEmit = 0;
     this.metaItems = new Map();
+    /** 文件级事件回调，由调用方挂上，用于任务中心展示"正在下载哪个文件" */
+    this.onFile = opts.onFile || fileSinkFor(this.signal) || null;
   }
 
   add(task, meta) {
@@ -1082,14 +1111,23 @@ class DownloadPool {
   progressFor(meta) {
     const item = meta && typeof meta === 'object' ? this.metaItems.get(meta) : null;
     if (!item) return null;
+    const name = itemName(item);
+    if (name) this._notifyFile('start', name, { size: item.size });
     return (received, total) => {
       if (total && !item.size) {
         item.size = Number(total) || 0;
         this.bytesTotal += item.size;
       }
       item.bytes = Math.min(Number(received) || 0, item.size || Number(received) || 0);
+      if (name) this._notifyFile('progress', name, { bytes: item.bytes, size: item.size });
       this._emit(false);
     };
+  }
+
+  /** 文件级事件回调：onFile('start'|'progress'|'end', name, info) */
+  _notifyFile(type, name, info) {
+    if (!this.onFile || !name) return;
+    try { this.onFile(type, name, info || {}); } catch (e) { /* 文件事件出错不影响下载 */ }
   }
 
   _bytesDone() {
@@ -1120,16 +1158,19 @@ class DownloadPool {
         if (this.aborted || (this.signal && this.signal.aborted)) throw new AbortedError();
         const item = queue.shift();
         this.active++;
+        const name = itemName(item);
         try {
           this.results.push(await item.task());
           if (item.error) { item.error = null; this.failed--; }
           if (!item.done) { item.done = true; this.done++; }
           if (item.size) item.bytes = item.size;
+          if (name) this._notifyFile('end', name, { ok: true, size: item.size || item.bytes });
         } catch (e) {
           if (e && e.aborted) throw e;
           if (this.signal && this.signal.aborted) throw new AbortedError();
           if (!item.error) this.failed++;
           item.error = e;
+          if (name) this._notifyFile('end', name, { ok: false, size: item.size || item.bytes });
           if (!this.continueOnError) throw e;
         } finally {
           this.active--;
@@ -1285,6 +1326,7 @@ module.exports = {
   fileMatches,
   sha1File,
   DownloadPool,
+  setFileSink,
   measureEndpoint,
   measureNodes,
   rankMirrors,
