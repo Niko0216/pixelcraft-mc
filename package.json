@@ -1,0 +1,51 @@
+{
+  "name": "pixelcraft-launcher",
+  "productName": "PixelCraft mc",
+  "version": "1.4.8",
+  "description": "Minecraft Java 版启动器：版本管理、Mod 加载器、资源中心、整合包、世界备份与截图、模组更新、多游戏目录与版本隔离、陶瓦/EasyTier 联机",
+  "main": "src/main/main.js",
+  "author": "PixelCraft",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.18",
+    "tar": "^7.5.24"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.pixelcraft.launcher",
+    "productName": "PixelCraft mc",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "PixelCraft mc-安装版-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "PixelCraft mc-免安装版-${version}.exe"
+    }
+  }
+}
